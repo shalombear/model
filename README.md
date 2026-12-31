@@ -16,7 +16,7 @@ transformer from scratch using a local Wikipedia corpus.
 
 - [x] Environment configuration
 - [x] Wikipedia text extraction
-- [ ] Extraction evaluation and benchmarking
+- [x] Extraction evaluation and benchmarking
 - [ ] Corpus generation and partitioning
 - [ ] Tokenizer development and evaluation
 - [ ] Transformer architecture implementation
@@ -32,14 +32,17 @@ maintained throughout development.
 
 ## Current Status
 
-Wikipedia HTML extraction has been implemented, including
-text serialization, table processing, mathematical notation,
-preformatted code, and Unicode preservation.
+Wikipedia text extraction has been implemented and evaluated.
 
-All 13 initial regression tests pass.
+All 13 initial regression tests pass. Evaluation of 100,000
+randomly sampled ZIM entries yielded a 99.88% extraction
+success rate among eligible entries, with no extraction
+exceptions.
 
-Extraction quality and computational performance across the
-Wikipedia corpus remain to be evaluated.
+See [Extraction Evaluation](benchmarks/extraction_results.md)
+for methodology, results, and limitations.
+
+The next development phase is corpus generation and partitioning.
 
 ## Project Structure
 
