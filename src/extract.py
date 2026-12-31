@@ -15,6 +15,12 @@ drops += ', .authority-control, .sistersitebox'
 drops += ', .ambox, .ombox, .metadata, .mw-empty-elt'
 drops += ', [style*="display:none"], [style*="display: none"]'
 
+def parse_span(value):
+    match = re.match(r'\s*([0-9]+)', value)
+    span = int(match.group(1)) if match else 1
+
+    return max(1, span)
+
 def serialize_table(table):
     rows = []
     is_infobox = 'infobox' in table.attributes.get('class', '').split()
@@ -48,10 +54,10 @@ def serialize_table(table):
             value = serialize(cell).strip()
             value = re.sub(r'\s*\n\s*', '; ', value)
             cells.append(value)
-            colspan = int(cell.attributes.get('colspan', '1'))
+            colspan = parse_span(cell.attributes.get('colspan', '1'))
             cells.extend([''] * (colspan - 1))
 
-            rowspan = int(cell.attributes.get('rowspan', '1'))
+            rowspan = parse_span(cell.attributes.get('rowspan', '1'))
             if rowspan > 1:
                 for offset in range(colspan):
                     occupied[column + offset] = rowspan
@@ -185,7 +191,18 @@ def extract_html(html):
 
 if __name__ == '__main__':
     zim = Archive(zim_path)
-    entry = zim.get_entry_by_path('Hebrew_language')
-    text = extract_text(entry)
 
-    print(text[:3000])
+    paths = [
+        'North_Hills_(Montana)',
+        'Stericantellated_tesseractic_honeycomb',
+        'Euzanne',
+        'Bissounel_Formation',
+        'Aerial_Knight',
+    ]
+
+    for path in paths:
+        entry = zim.get_entry_by_path(path)
+        html = bytes(entry.get_item().content).decode('utf-8')
+
+        print(f'\n{path}')
+        print(html)
