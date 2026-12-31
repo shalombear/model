@@ -1,0 +1,163 @@
+from selectolax.lexbor import LexborHTMLParser
+
+from src.extract import extract_html, serialize, serialize_table
+
+def test_serialize_inline_text():
+    document = LexborHTMLParser(
+        '<p>This is <b>bold</b> and <i>italic</i> text.</p>'
+    )
+    node = document.css_first('p')
+
+    assert serialize(node) == 'This is bold and italic text.'
+
+def test_serialize_paragraphs():
+    document = LexborHTMLParser(
+        '<div><p>First paragraph.</p><p>Second paragraph.</p></div>'
+    )
+    node = document.css_first('div')
+
+    assert serialize(node) == 'First paragraph.\n\nSecond paragraph.\n\n'
+
+def test_serialize_nested_list():
+    document = LexborHTMLParser(
+        '<ul><li>Parent<ul><li>Child</li></ul></li></ul>'
+    )
+    node = document.css_first('ul')
+
+    assert serialize(node) == 'Parent\nChild\n\n'
+
+def test_serialize_table():
+    document = LexborHTMLParser(
+        '<table>'
+        '<tr><th>Element</th><th>Symbol</th></tr>'
+        '<tr><td>Hydrogen</td><td>H</td></tr>'
+        '</table>'
+    )
+    table = document.css_first('table')
+
+    assert serialize_table(table) == 'Element\tSymbol\nHydrogen\tH'
+
+def test_serialize_infobox():
+    document = LexborHTMLParser(
+        '<table class="infobox">'
+        '<tr><th colspan="2">Hydrogen</th></tr>'
+        '<tr><th>Symbol</th><td>H</td></tr>'
+        '</table>'
+    )
+    table = document.css_first('table')
+
+    assert serialize_table(table) == 'Hydrogen\nSymbol: H'
+
+def test_serialize_table_caption():
+    document = LexborHTMLParser(
+        '<table>'
+        '<caption>Chemical elements</caption>'
+        '<tr><td>Hydrogen</td><td>H</td></tr>'
+        '</table>'
+    )
+    table = document.css_first('table')
+
+    assert serialize_table(table) == 'Chemical elements\nHydrogen\tH'
+
+
+def test_serialize_table_colspan():
+    document = LexborHTMLParser(
+        '<table>'
+        '<tr><th colspan="2">Elements</th></tr>'
+        '<tr><td>Hydrogen</td><td>Helium</td></tr>'
+        '</table>'
+    )
+    table = document.css_first('table')
+
+    assert serialize_table(table) == 'Elements\t\nHydrogen\tHelium'
+
+
+def test_serialize_table_rowspan():
+    document = LexborHTMLParser(
+        '<table>'
+        '<tr><td rowspan="2">Group</td><td>Hydrogen</td></tr>'
+        '<tr><td>Lithium</td></tr>'
+        '</table>'
+    )
+    table = document.css_first('table')
+
+    assert serialize_table(table) == 'Group\tHydrogen\n\tLithium'
+
+
+def test_serialize_nested_table():
+    document = LexborHTMLParser(
+        '<table>'
+        '<tr><td>'
+        '<table><tr><td>Nested content</td></tr></table>'
+        '</td><td>Outer content</td></tr>'
+        '</table>'
+    )
+    table = document.css_first('table')
+
+    assert serialize_table(table) == 'Nested content\tOuter content'
+
+def test_extract_math():
+    html = (
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        '<p><math alttext="x^2"><mi>x</mi></math></p>'
+        '<p>H<sub>2</sub>O and m<sup>2</sup></p>'
+        '</div></div>'
+    )
+
+    assert extract_html(html) == 'x^2\n\nH_{2}O and m^{2}'
+
+
+def test_extract_preformatted():
+    code = 'def example():\n    return 42'
+
+    html = (
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        f'<pre>{code}</pre>'
+        '</div></div>'
+    )
+
+    assert extract_html(html) == '\n\n' + code + '\n\n'
+
+
+def test_extract_unicode():
+    expected = 'עִבְרִית, Ἑλληνική, 中文, [ivˈʁit]'
+
+    html = (
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        f'<p>{expected}</p>'
+        '</div></div>'
+    )
+
+    assert extract_html(html) == expected
+
+
+def test_extract_filtering():
+    html = (
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        '<div class="hatnote">Disambiguation</div>'
+        '<p>Article content.<sup class="reference">[1]</sup></p>'
+        '<div class="navbox">Navigation</div>'
+        '<div class="reflist">References</div>'
+        '<script>javascript();</script>'
+        '</div></div>'
+    )
+
+    assert extract_html(html) == 'Article content.'
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
