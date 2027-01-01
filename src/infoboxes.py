@@ -1,6 +1,11 @@
 from src.links import extract_link
 from src.lists import get_item_text, get_item_references
-from src.tables import get_table_rows, get_row_cells, serialize
+from src.tables import (
+    get_table_rows,
+    get_row_cells,
+    get_table_caption,
+    serialize,
+)
 
 INFOBOX_SELECTOR = 'table.infobox'
 SEMANTIC_SELECTOR = (
@@ -145,19 +150,13 @@ def extract_infoboxes(content, source_path, section_lookup):
     records = []
 
     for node in get_infoboxes(content):
-        caption = next(
-            (child for child in node.iter()
-             if child.tag == 'caption'),
-            None,
-        )
-
         records.append({
             'path': source_path,
             'index': len(records),
             'section_index': section_lookup.get(node.mem_id),
             'classes': node.attributes.get('class', '').split(),
             'title': get_infobox_title(node),
-            'caption': get_item_text(caption) or None if caption else None,
+            'caption': get_table_caption(node),
             'fields': extract_infobox_fields(node, source_path),
         })
 

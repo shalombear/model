@@ -1,5 +1,10 @@
 import re
 
+from src.links import extract_link
+from src.lists import get_item_references
+
+TABLE_SELECTOR = 'table.wikitable'
+
 def parse_span(value):
     match = re.match(r'\s*([0-9]+)', value)
     span = int(match.group(1)) if match else 1
@@ -32,11 +37,10 @@ def serialize_table(table):
     rows = []
     is_infobox = 'infobox' in table.attributes.get('class', '').split()
 
-    for child in table.iter():
-        if child.tag == 'caption':
-            caption = serialize(child).strip()
-            if caption:
-                rows.append(caption)
+    caption = get_table_caption(table)
+
+    if caption:
+        rows.append(caption)
 
     occupied = {}
     for row in get_table_rows(table):
@@ -144,3 +148,98 @@ def serialize(node):
     text = ''.join(parts)
 
     return text
+
+def get_tables(content):
+    tables = [
+        node for node in content.css(TABLE_SELECTOR)
+        if 'infobox' not in node.attributes.get('class', '').split()
+    ]
+
+    return tables
+
+def get_table_caption(table):
+    for child in table.iter():
+        if child.tag == 'caption':
+            return serialize(child).strip() or None
+
+    return None
+
+def extract_cell(cell, source_path, column_index):
+    attributes = dict(cell.attributes)
+    links = []
+
+    for anchor in cell.css('a[href]'):
+        if anchor.attributes['href'].startswith('#cite_note'):
+            continue
+
+        link = extract_link(anchor, source_path)
+
+        if link is not None:
+            links.append(link)
+
+    record = {
+        'column_index': column_index,
+        'type': cell.tag,
+        'text': serialize(cell).strip() or None,
+        'rowspan': parse_span(attributes.get('rowspan', '1')),
+        'colspan': parse_span(attributes.get('colspan', '1')),
+        'scope': attributes.get('scope'),
+        'sort_value': attributes.get('data-sort-value'),
+        'attributes': attributes,
+        'links': links,
+        'reference_ids': get_item_references(cell),
+    }
+
+    return record
+
+def extract_row(row, source_path, row_index, occupied):
+    cells = []
+    column = 0
+
+    for cell in get_row_cells(row):
+        while occupied.get(column, 0) > 0:
+            column += 1
+
+        record = extract_cell(cell, source_path, column)
+        cells.append(record)
+
+        if record['rowspan'] > 1:
+            for offset in range(record['colspan']):
+                occupied[column + offset] = record['rowspan']
+
+        column += record['colspan']
+
+    return {
+        'index': row_index,
+        'classes': row.attributes.get('class', '').split(),
+        'cells': cells,
+    }
+
+def extract_tables(content, source_path, section_lookup):
+    records = []
+
+    for table in get_tables(content):
+        rows = []
+        occupied = {}
+
+        for row in get_table_rows(table):
+            rows.append(
+                extract_row(row, source_path, len(rows), occupied)
+            )
+
+            occupied = {
+                column: remaining - 1
+                for column, remaining in occupied.items()
+                if remaining > 1
+            }
+
+        records.append({
+            'path': source_path,
+            'index': len(records),
+            'section_index': section_lookup.get(table.mem_id),
+            'caption': get_table_caption(table),
+            'classes': table.attributes.get('class', '').split(),
+            'rows': rows,
+        })
+
+    return records
