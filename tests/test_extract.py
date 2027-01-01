@@ -1,6 +1,39 @@
+import pytest
 from selectolax.lexbor import LexborHTMLParser
 
 from src.extract import extract_html, serialize, serialize_table
+from src.reader import parse_html
+
+@pytest.mark.parametrize('html, expected', [
+    (
+        '<div>Ordinary text</div>',
+        'Ordinary text',
+    ),
+    (
+        '<div>Text<sup class="reference">[1]</sup></div>',
+        'Text',
+    ),
+    (
+        '<div>H<sub>2</sub>O</div>',
+        'H_{2}O',
+    ),
+    (
+        '<div>x<sup>2</sup></div>',
+        'x^{2}',
+    ),
+    (
+        '<div><math alttext="x^2">Expression</math></div>',
+        'x^2',
+    ),
+])
+def test_serialize(html, expected):
+    document = parse_html(html.encode('utf-8'))
+    node = document.css_first('div')
+
+    original = node.html
+
+    assert serialize(node) == expected
+    assert node.html == original
 
 def test_serialize_inline_text():
     document = LexborHTMLParser(

@@ -98,6 +98,26 @@ def serialize(node):
             continue
 
         tag = child.tag
+        classes = child.attributes.get('class', '').split()
+
+        if 'reference' in classes:
+            continue
+
+        if tag in ('sub', 'sup'):
+            value = child.text().strip()
+
+            if value:
+                marker = '_' if tag == 'sub' else '^'
+                parts.append(f'{marker}{{{value}}}')
+            continue
+
+        if tag == 'math':
+            latex = child.attributes.get('alttext')
+
+            if latex:
+                parts.append(latex)
+                continue
+
         if tag == 'table':
             parts.append('\n\n')
             parts.append(serialize_table(child))
@@ -152,21 +172,6 @@ def extract_html(html):
 
     for node in article.css(drops):
         node.decompose()
-
-    for node in article.css('math'):
-        latex = node.attributes.get('alttext')
-        if latex:
-            node.replace_with(latex)
-
-    for node in article.css('sub, sup'):
-        value = node.text().strip()
-
-        if not value:
-            node.decompose()
-            continue
-
-        marker = '_' if node.tag == 'sub' else '^'
-        node.replace_with(f'{marker}{{{value}}}')
 
     protected = {}
 
