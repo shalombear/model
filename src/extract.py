@@ -143,8 +143,10 @@ def extract_text(entry):
 
 def extract_html(html):
     document = LexborHTMLParser(html)
-    article = document.css_first('#mw-content-text .mw-parser-output')
+    if document.css_first('body.ns-0') is None:
+        return None
 
+    article = document.css_first('#mw-content-text .mw-parser-output')
     if article is None:
         return None
 

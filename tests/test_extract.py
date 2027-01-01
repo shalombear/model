@@ -96,12 +96,23 @@ def test_serialize_nested_table():
 
     assert serialize_table(table) == 'Nested content\tOuter content'
 
+def test_extract_non_main_namespace():
+    html = (
+        '<body class="ns-100">'
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        '<p>Portal content.</p>'
+        '</div></div></body>'
+    )
+
+    assert extract_html(html) is None
+
 def test_extract_math():
     html = (
+        '<body class="ns-0">'
         '<div id="mw-content-text"><div class="mw-parser-output">'
         '<p><math alttext="x^2"><mi>x</mi></math></p>'
         '<p>H<sub>2</sub>O and m<sup>2</sup></p>'
-        '</div></div>'
+        '</div></div></body>'
     )
 
     assert extract_html(html) == 'x^2\n\nH_{2}O and m^{2}'
@@ -111,9 +122,10 @@ def test_extract_preformatted():
     code = 'def example():\n    return 42'
 
     html = (
+        '<body class="ns-0">'
         '<div id="mw-content-text"><div class="mw-parser-output">'
         f'<pre>{code}</pre>'
-        '</div></div>'
+        '</div></div></body>'
     )
 
     assert extract_html(html) == '\n\n' + code + '\n\n'
@@ -123,9 +135,10 @@ def test_extract_unicode():
     expected = 'עִבְרִית, Ἑλληνική, 中文, [ivˈʁit]'
 
     html = (
+        '<body class="ns-0">'
         '<div id="mw-content-text"><div class="mw-parser-output">'
         f'<p>{expected}</p>'
-        '</div></div>'
+        '</div></div></body>'
     )
 
     assert extract_html(html) == expected
@@ -133,13 +146,14 @@ def test_extract_unicode():
 
 def test_extract_filtering():
     html = (
+        '<body class="ns-0">'
         '<div id="mw-content-text"><div class="mw-parser-output">'
         '<div class="hatnote">Disambiguation</div>'
         '<p>Article content.<sup class="reference">[1]</sup></p>'
         '<div class="navbox">Navigation</div>'
         '<div class="reflist">References</div>'
         '<script>javascript();</script>'
-        '</div></div>'
+        '</div></div></body>'
     )
 
     assert extract_html(html) == 'Article content.'
