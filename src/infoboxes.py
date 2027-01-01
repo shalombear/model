@@ -1,6 +1,7 @@
 from src.links import extract_link
 from src.lists import get_item_text, get_item_references
 from src.extract import serialize
+from src.tables import get_table_rows, get_row_cells
 
 INFOBOX_SELECTOR = 'table.infobox'
 SEMANTIC_SELECTOR = (
@@ -22,18 +23,7 @@ def get_infobox_title(node):
     return get_item_text(title) or None
 
 def get_infobox_rows(node):
-    rows = []
-
-    for row in node.css('tr'):
-        parent = row.parent
-
-        while parent is not None and parent.tag != 'table':
-            parent = parent.parent
-
-        if parent == node:
-            rows.append(row)
-
-    return rows
+    return get_table_rows(node)
 
 def classify_field(cells):
     if not cells:
@@ -126,10 +116,7 @@ def extract_infobox_fields(node, source_path):
     parent_index = None
 
     for row in get_infobox_rows(node):
-        cells = [
-            child for child in row.iter()
-            if child.tag in ('th', 'td')
-        ]
+        cells = get_row_cells(row)
 
         if any(
                 'infobox-title' in cell.attributes.get('class', '').split()

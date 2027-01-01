@@ -4,6 +4,8 @@ from pathlib import Path
 from libzim.reader import Archive
 from selectolax.lexbor import LexborHTMLParser
 
+from src.tables import get_table_rows, get_row_cells
+
 projects = Path(__file__).resolve().parents[2]
 zim_path = projects / 'data' / 'wiki' / 'wikipedia_en_all_nopic_2026-06.zim'
 
@@ -32,20 +34,11 @@ def serialize_table(table):
                 rows.append(caption)
 
     occupied = {}
-    for row in table.css('tr'):
-        if row.parent.tag in {'tbody', 'thead', 'tfoot'}:
-            owner = row.parent.parent
-        else:
-            owner = row.parent
-
-        if owner != table:
-            continue
+    for row in get_table_rows(table):
 
         cells = []
         column = 0
-        for cell in row.iter():
-            if cell.tag not in {'td', 'th'}:
-                continue
+        for cell in get_row_cells(row):
 
             while occupied.get(column, 0) > 0:
                 cells.append('')
