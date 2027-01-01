@@ -1,7 +1,8 @@
 import pytest
 from selectolax.lexbor import LexborHTMLParser
 
-from src.extract import extract_html, serialize, serialize_table
+from src.extract import extract_html
+from src.tables import serialize, serialize_table
 from src.reader import parse_html
 
 @pytest.mark.parametrize('html, expected', [

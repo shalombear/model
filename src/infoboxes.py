@@ -1,7 +1,6 @@
 from src.links import extract_link
 from src.lists import get_item_text, get_item_references
-from src.extract import serialize
-from src.tables import get_table_rows, get_row_cells
+from src.tables import get_table_rows, get_row_cells, serialize
 
 INFOBOX_SELECTOR = 'table.infobox'
 SEMANTIC_SELECTOR = (
