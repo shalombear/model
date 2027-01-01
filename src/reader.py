@@ -25,6 +25,7 @@ class ZimReader:
 def get_entry_properties(entry):
     properties = {
         'path': entry.path,
+        'zim_id': entry._index,
         'title': entry.title,
         'type': 'redirect' if entry.is_redirect else 'item',
         'mime_type': None,

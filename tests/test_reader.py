@@ -2,6 +2,7 @@ import pytest
 
 from src.reader import (
     ZimReader,
+    get_entry_properties,
     get_redirect_target,
     get_item_data,
     normalize_path,
@@ -22,6 +23,16 @@ def test_get_entry(reader):
     assert entry.path == 'Mathematics'
     assert entry.title == 'Mathematics'
     assert not entry.is_redirect
+
+def test_get_entry_properties(reader):
+    entry = reader.get_entry('Mathematics')
+    properties = get_entry_properties(entry)
+
+    assert isinstance(properties['zim_id'], int)
+    assert properties['zim_id'] >= 0
+
+    resolved = reader.zim.get_entry_by_id(properties['zim_id'])
+    assert resolved.path == entry.path
 
 def test_native_redirect(reader):
     entry = reader.get_entry('Homo_sapiens')
