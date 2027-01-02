@@ -35,6 +35,8 @@ from src.lists import (
         '<table><tr><td><ul><li>A</li></ul></td></tr></table>',
         True,
     ),
+    ('<div class="toc"><ul><li>A</li></ul></div>', True),
+    ('<ul class="toc"><li>A</li></ul>', True),
 ])
 def test_is_excluded_list(html, expected):
     document = parse_html(html.encode('utf-8'))

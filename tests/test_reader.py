@@ -82,6 +82,10 @@ def test_unique_nodes():
     ('', 'Mathematics', 'Mathematics'),
     ('https://example.com', 'Mathematics', None),
     ('//example.com', 'Mathematics', None),
+    ('/wiki/Mathematics', 'Physics', 'Mathematics'),
+    ('/wiki/Number_theory', 'Portal/Physics', 'Number_theory'),
+    ('/wiki/Caf%C3%A9', 'Physics', 'Café'),
+    ('/wiki/Portal%3AMathematics', 'Physics', 'Portal:Mathematics'),
 ])
 def test_normalize_path(path, source_path, expected):
     assert normalize_path(path, source_path) == expected
@@ -108,6 +112,10 @@ def test_split_target(target, expected):
      ('Mathematics#', 'History')),
     ('../Mathematics#History', 'Portal/Physics',
      ('Mathematics', 'History')),
+    ('/wiki/Mathematics#History', 'Physics',
+     ('Mathematics', 'History')),
+    ('/wiki/Mathematics#Number%20theory', 'Physics',
+     ('Mathematics', 'Number theory')),
 ])
 def test_normalize_target(target, source_path, expected):
     assert normalize_target(target, source_path) == expected

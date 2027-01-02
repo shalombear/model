@@ -1,4 +1,4 @@
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 
 from src.reader import normalize_target
 
@@ -21,8 +21,11 @@ def classify_link(node):
     if 'extiw' in classes:
         return 'interwiki'
 
+    if 'new' in classes:
+        return 'redlink'
+
     if href.startswith('/w/index.php'):
-        return 'external'
+        return 'wiki_action'
 
     if href.startswith('#'):
         return 'local_fragment'
@@ -39,6 +42,12 @@ def classify_link(node):
 def get_link_target(href, link_type, source_path):
     if link_type in ('internal', 'local_fragment'):
         target_path, fragment = normalize_target(href, source_path)
+    elif link_type == 'redlink':
+        parsed = urlsplit(href)
+        query = parse_qs(parsed.query)
+        title = query.get('title', [None])[0]
+        target_path = title.replace(' ', '_') if title else None
+        fragment = parsed.fragment or None
     else:
         target_path = None
         fragment = urlsplit(href).fragment or None
@@ -81,6 +90,16 @@ def extract_link(node, source_path):
     href = node.attributes.get('href', '')
     if not href:
         return None
+
+    parent = node.parent
+
+    while parent is not None:
+        classes = parent.attributes.get('class', '').split()
+
+        if 'mw-editsection' in classes:
+            return None
+
+        parent = parent.parent
 
     link_type = classify_link(node)
     target_path, fragment = get_link_target(

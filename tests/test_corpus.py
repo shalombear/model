@@ -5,7 +5,6 @@ from pathlib import Path
 import pytest
 
 from src.reader import parse_html
-from src.writer import CorpusWriter
 from src.corpus import (
     extract_native_redirect,
     extract_html_redirect,
@@ -24,7 +23,6 @@ from src.corpus import (
     iter_supplemental_files,
     process_supplemental_files,
     process_archive,
-    write_extraction_error,
     generate_corpus,
     write_manifest,
     create_manifest,
@@ -819,3 +817,17 @@ def test_generate_corpus(tmp_path, monkeypatch):
         assert path.is_file()
         assert path.stat().st_size == shard['size_bytes']
 
+def test_finalize_manifest_with_errors():
+    manifest = {'status': 'in_progress'}
+
+    shards = [{
+        'dataset': 'errors',
+        'record_count': 3,
+        'size_bytes': 300,
+    }]
+
+    result = finalize_manifest(manifest, shards)
+
+    assert result['status'] == 'completed_with_errors'
+    assert result['dataset_statistics']['errors']['record_count'] == 3
+    assert result['completed_at'].endswith('+00:00')

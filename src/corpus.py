@@ -418,7 +418,13 @@ def get_dataset_statistics(shards):
 def finalize_manifest(manifest, shards):
     manifest['output_files'] = shards
     manifest['dataset_statistics'] = get_dataset_statistics(shards)
-    manifest['status'] = 'completed'
+    error_count = manifest['dataset_statistics'].get(
+        'errors', {}
+    ).get('record_count', 0)
+
+    manifest['status'] = (
+        'completed_with_errors' if error_count else 'completed'
+    )
     manifest['completed_at'] = datetime.now(timezone.utc).isoformat()
 
     return manifest

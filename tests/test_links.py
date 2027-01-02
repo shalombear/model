@@ -26,6 +26,9 @@ from src.links import (
      'extiw external', 'interwiki'),
     ('Mathematics', 'mw-redirect', 'internal'),
     ('Mercury', 'mw-disambig', 'internal'),
+    ('/wiki/Mathematics', '', 'internal'),
+    ('/w/index.php?title=Missing&redlink=1', 'new', 'redlink'),
+    ('/w/index.php?title=Mathematics&action=edit', '', 'wiki_action'),
 ])
 def test_classify_link(href, classes, expected):
     html = f'<a href="{href}" class="{classes}">Link</a>'
@@ -50,6 +53,16 @@ def test_classify_link(href, classes, expected):
      (None, 'History')),
     ('https://en.wiktionary.org/wiki/math#English',
      'interwiki', (None, 'English')),
+    ('/wiki/Mathematics', 'internal',
+     ('Mathematics', None)),
+    ('/w/index.php?title=Number+theory&redlink=1', 'redlink',
+     ('Number_theory', None)),
+    ('/w/index.php?title=Caf%C3%A9&redlink=1', 'redlink',
+     ('Café', None)),
+    ('/w/index.php?redlink=1', 'redlink',
+     (None, None)),
+    ('/w/index.php?title=Mathematics&action=edit', 'wiki_action',
+     (None, None)),
 ])
 def test_get_link_target(href, link_type, expected):
     assert get_link_target(href, link_type, 'Physics') == expected
@@ -151,6 +164,18 @@ def test_get_link_context(html, expected):
     ),
     ('<a href="">Empty target</a>', None),
     ('<a>No target</a>', None),
+    (
+        '<span class="mw-editsection">'
+        '<a href="/w/index.php?title=Physics&action=edit">edit</a>'
+        '</span>',
+        None,
+    ),
+    (
+        '<span class="mw-editsection"><span>'
+        '<a href="/w/index.php?title=Physics&action=edit">edit</a>'
+        '</span></span>',
+        None,
+    ),
 ])
 def test_extract_link(html, expected):
     document = parse_html(html.encode('utf-8'))

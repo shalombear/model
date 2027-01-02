@@ -1,7 +1,7 @@
 import pytest
 from selectolax.lexbor import LexborHTMLParser
 
-from src.extract import extract_html
+from src.extract import extract_html, extract_document
 from src.tables import serialize, serialize_table
 from src.reader import parse_html
 
@@ -26,6 +26,10 @@ from src.reader import parse_html
         '<div><math alttext="x^2">Expression</math></div>',
         'x^2',
     ),
+    ('<div>A<style>CSS</style>B</div>', 'AB'),
+    ('<div>A<script>JavaScript</script>B</div>', 'AB'),
+    ('<div>A<link rel="stylesheet" href="style.css">B</div>', 'AB'),
+    ('<div>A<noscript>Fallback content</noscript>B</div>', 'AB'),
 ])
 def test_serialize(html, expected):
     document = parse_html(html.encode('utf-8'))
@@ -205,3 +209,34 @@ def test_extract_overlapping_drops():
     )
 
     assert extract_html(html) == 'Retained content.'
+
+def test_extract_document():
+    html = (
+        '<body class="ns-0">'
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        '<p>Article content.</p>'
+        '</div></div></body>'
+    )
+
+    document = parse_html(html.encode('utf-8'))
+
+    assert extract_document(document) == 'Article content.'
+
+@pytest.mark.parametrize('attribute', [
+    'id="toc"',
+    'class="toc"',
+])
+def test_extract_toc_removal(attribute):
+    html = (
+        '<body class="ns-0">'
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        '<p>Introduction.</p>'
+        f'<div {attribute}>'
+        '<h2>Contents</h2>'
+        '<ul><li>History</li></ul>'
+        '</div>'
+        '<p>Article content.</p>'
+        '</div></div></body>'
+    )
+
+    assert extract_html(html) == 'Introduction.\n\nArticle content.'

@@ -24,7 +24,6 @@ def test_get_headings():
 
     assert [node.tag for node in headings] == ['h2', 'h3', 'h2']
 
-
 @pytest.mark.parametrize('level', range(1, 7))
 def test_get_heading_level(level):
     html = f'<h{level}>Heading</h{level}>'
@@ -32,7 +31,6 @@ def test_get_heading_level(level):
     heading = document.css_first(f'h{level}')
 
     assert get_heading_level(heading) == level
-
 
 @pytest.mark.parametrize('html, expected', [
     ('<h2 id="History">History</h2>', 'History'),
@@ -46,7 +44,6 @@ def test_get_heading_anchor(html, expected):
     heading = document.css_first('h2')
 
     assert get_heading_anchor(heading) == expected
-
 
 @pytest.mark.parametrize('html, expected', [
     ('<h2>History</h2>', []),
@@ -62,7 +59,6 @@ def test_get_alternate_anchors(html, expected):
 
     assert get_alternate_anchors(heading) == expected
 
-
 @pytest.mark.parametrize('html, expected', [
     ('<h2>History</h2>', 'History'),
     ('<h2>  History  </h2>', 'History'),
@@ -76,7 +72,6 @@ def test_get_heading_text(html, expected):
     heading = document.css_first('h2')
 
     assert get_heading_text(heading) == expected
-
 
 def test_get_section():
     document = parse_html(b'''
@@ -94,7 +89,6 @@ def test_get_section():
         'alternate_anchors': ['Old_origins'],
         'parent_index': 1,
     }
-
 
 @pytest.mark.parametrize('levels, expected', [
     ([], []),
@@ -122,7 +116,6 @@ def test_get_sections_hierarchy(levels, expected):
         range(len(levels))
     )
 
-
 def test_get_sections_order():
     document = parse_html(b'''
         <h2 id="History">History</h2>
@@ -138,7 +131,6 @@ def test_get_sections_order():
     assert [section['anchor'] for section in sections] == [
         'History', 'Origins', 'Applications',
     ]
-
 
 def test_get_section_lookup():
     document = parse_html(b'''
@@ -170,7 +162,6 @@ def test_get_section_lookup():
         node = document.css_first(selector)
         assert lookup[node.mem_id] == section_index
 
-
 def test_get_section_lookup_without_headings():
     document = parse_html(b'''
         <p>Introduction <a href="Mathematics">Mathematics</a></p>
@@ -180,7 +171,6 @@ def test_get_section_lookup_without_headings():
 
     assert lookup
     assert all(value is None for value in lookup.values())
-
 
 def test_get_section_lookup_wrapped_headings():
     document = parse_html(b'''
@@ -201,3 +191,27 @@ def test_get_section_lookup_wrapped_headings():
 
     assert lookup[history.mem_id] == 0
     assert lookup[origins.mem_id] == 1
+
+def test_exclude_toc_heading():
+    document = parse_html(b'''
+        <div class="toc">
+            <h2 id="mw-toc-heading">Contents</h2>
+        </div>
+        <p id="intro">Introduction</p>
+        <h2 id="History">History</h2>
+        <p id="history_text">Historical content</p>
+    ''')
+
+    content = document.css_first('body')
+    sections = get_sections(content)
+    lookup = get_section_lookup(content)
+
+    assert len(sections) == 1
+    assert sections[0]['heading'] == 'History'
+    assert sections[0]['index'] == 0
+
+    intro = document.css_first('#intro')
+    history = document.css_first('#history_text')
+
+    assert lookup[intro.mem_id] is None
+    assert lookup[history.mem_id] == 0

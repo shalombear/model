@@ -102,6 +102,9 @@ def serialize(node):
         tag = child.tag
         classes = child.attributes.get('class', '').split()
 
+        if tag in ('style', 'script', 'link', 'noscript'):
+            continue
+
         if 'reference' in classes:
             continue
 
