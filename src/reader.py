@@ -89,6 +89,8 @@ def normalize_path(path, source_path):
     if not path:
         return source_path
     if path.startswith('/'):
+        if path.startswith('/wiki/'):
+            path = path.removeprefix('/wiki')
         segments = []
     else:
         segments = source_path.split('/')[:-1]

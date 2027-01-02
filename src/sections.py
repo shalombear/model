@@ -1,8 +1,10 @@
 HEADING_SELECTOR = 'h1, h2, h3, h4, h5, h6'
 
 def get_headings(content):
-    headings = content.css(HEADING_SELECTOR)
-    return headings
+    return [
+        node for node in content.css(HEADING_SELECTOR)
+        if node.attributes.get('id') != 'mw-toc-heading'
+    ]
 
 def get_heading_level(heading):
     level = int(heading.tag[1:])

@@ -21,6 +21,9 @@ def classify_link(node):
     if 'extiw' in classes:
         return 'interwiki'
 
+    if href.startswith('/w/index.php'):
+        return 'external'
+
     if href.startswith('#'):
         return 'local_fragment'
 

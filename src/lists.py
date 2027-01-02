@@ -12,6 +12,7 @@ EXCLUDED_CLASSES = {
     'hatnote',
     'authority-control',
     'glossary',
+    'toc'
 }
 
 EXCLUDED_SECTIONS = {

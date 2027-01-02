@@ -17,6 +17,7 @@ drops += ', .reflist, .references, .mw-references-wrap'
 drops += ', .authority-control, .sistersitebox'
 drops += ', .ambox, .ombox, .metadata, .mw-empty-elt'
 drops += ', [style*="display:none"], [style*="display: none"]'
+drops += ', #toc, .toc'
 
 def extract_text(entry):
     if entry.is_redirect:
@@ -31,9 +32,11 @@ def extract_text(entry):
 
     return text
 
-
 def extract_html(html):
     document = LexborHTMLParser(html)
+    return extract_document(document)
+
+def extract_document(document):
     if document.css_first('body.ns-0') is None:
         return None
 
