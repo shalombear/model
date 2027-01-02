@@ -4,6 +4,7 @@ from pathlib import Path
 from libzim.reader import Archive
 from selectolax.lexbor import LexborHTMLParser
 
+from src.reader import unique_nodes
 from src.tables import serialize
 
 projects = Path(__file__).resolve().parents[2]
@@ -40,7 +41,7 @@ def extract_html(html):
     if article is None:
         return None
 
-    for node in article.css(drops):
+    for node in reversed(list(unique_nodes(article.css(drops)))):
         node.decompose()
 
     protected = {}

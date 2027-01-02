@@ -1,4 +1,5 @@
 from src.links import extract_link, get_link_context
+from src.reader import unique_nodes
 
 
 NAVIGATION_SELECTOR = (
@@ -19,7 +20,7 @@ RELATIONSHIP_PREFIXES = {
 def get_navigation_nodes(content):
     nodes = []
 
-    for node in content.css(NAVIGATION_SELECTOR):
+    for node in unique_nodes(content.css(NAVIGATION_SELECTOR)):
         classes = node.attributes.get('class', '').split()
 
         if not EXCLUDED_CLASSES.isdisjoint(classes):

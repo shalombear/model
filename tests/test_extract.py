@@ -192,20 +192,16 @@ def test_extract_filtering():
 
     assert extract_html(html) == 'Article content.'
 
+def test_extract_overlapping_drops():
+    html = (
+        '<body class="ns-0">'
+        '<div id="mw-content-text"><div class="mw-parser-output">'
+        '<div class="navbox authority-control">'
+        '<span class="reference metadata">Excluded</span>'
+        '<div class="sidebar">Nested exclusion</div>'
+        '</div>'
+        '<p>Retained content.</p>'
+        '</div></div></body>'
+    )
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    assert extract_html(html) == 'Retained content.'

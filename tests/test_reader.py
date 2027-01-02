@@ -2,6 +2,7 @@ import pytest
 
 from src.reader import (
     ZimReader,
+    unique_nodes,
     get_entry_properties,
     get_redirect_target,
     get_item_data,
@@ -55,6 +56,20 @@ def test_iter_batches(reader):
 
     assert len(batch) == 10
     assert len({entry.path for entry in batch}) == 10
+
+def test_unique_nodes():
+    document = parse_html(
+        b'<span class="first second">A</span>'
+        b'<span class="second">B</span>'
+    )
+
+    nodes = document.css('.first, .second')
+    unique = list(unique_nodes(nodes))
+
+    assert len(unique) == 2
+    assert [node.text() for node in unique] == ['A', 'B']
+    assert len({node.mem_id for node in unique}) == 2
+    assert list(unique_nodes([])) == []
 
 @pytest.mark.parametrize('path, source_path, expected', [
     ('Mathematics', 'Physics', 'Mathematics'),

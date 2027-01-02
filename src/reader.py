@@ -48,6 +48,16 @@ def parse_html(content):
     document = LexborHTMLParser(content)
     return document
 
+def unique_nodes(nodes):
+    seen = set()
+
+    for node in nodes:
+        node_id = node.mem_id
+
+        if node_id not in seen:
+            seen.add(node_id)
+            yield node
+
 def get_html_redirect(document):
     meta = document.css_first('meta[http-equiv="refresh" i]')
     if meta is None:

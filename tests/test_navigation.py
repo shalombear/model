@@ -38,6 +38,10 @@ from src.navigation import (
         '<div class="navbox"></div></div>',
         ['navbox', 'navbox'],
     ),
+    (
+        '<div class="navbox sidebar vertical-navbox"></div>',
+        ['sidebar'],
+    ),
 ])
 def test_get_navigation_nodes(html, expected):
     document = parse_html(html.encode('utf-8'))

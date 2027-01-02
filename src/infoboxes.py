@@ -1,3 +1,4 @@
+from src.reader import unique_nodes
 from src.links import extract_link
 from src.lists import get_item_text, get_item_references
 from src.tables import (
@@ -93,7 +94,7 @@ def extract_field(cells, source_path):
     semantic_attributes = []
 
     for cell in cells:
-        for node in cell.css(SEMANTIC_SELECTOR):
+        for node in unique_nodes(cell.css(SEMANTIC_SELECTOR)):
             semantic_attributes.append({
                 'tag': node.tag,
                 'text': get_item_text(node),

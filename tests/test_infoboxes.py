@@ -282,7 +282,9 @@ def test_extract_infoboxes():
         <tr><th class="infobox-above">Albert Einstein</th></tr>
         <tr>
             <th>Born</th>
-            <td><span class="bday">1879-03-14</span></td>
+            <td>
+                <span class="bday" itemprop="birthDate">1879-03-14</span>
+            </td>
         </tr>
         <tr>
             <th>Field</th>
@@ -332,11 +334,16 @@ def test_extract_infoboxes():
 
     assert born['label'] == 'Born'
     assert born['value'] == '1879-03-14'
-    assert born['semantic_attributes'] == [{
-        'tag': 'span',
-        'text': '1879-03-14',
-        'attributes': {'class': 'bday'},
-    }]
+    assert born['semantic_attributes'] == [
+        {
+            'tag': 'span',
+            'text': '1879-03-14',
+            'attributes': {
+                'class': 'bday',
+                'itemprop': 'birthDate',
+            },
+        }
+    ]
 
     assert field['label'] == 'Field'
     assert field['value'] == 'Physics'
