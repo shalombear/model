@@ -3,7 +3,10 @@ from src.links import extract_link
 from src.lists import get_item_references
 from src.tables import serialize
 
-LINGUISTIC_SELECTOR = '.IPA, .tr, .transliteration, [lang]'
+LINGUISTIC_SELECTOR = (
+    '.IPA, .tr, .transliteration, span[lang], i[lang], '
+    'b[lang], q[lang], blockquote[lang]'
+)
 
 def get_linguistic_nodes(content):
     return list(unique_nodes(content.css(LINGUISTIC_SELECTOR)))

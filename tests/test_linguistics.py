@@ -29,6 +29,19 @@ from src.linguistics import (
     ),
     ('<span dir="rtl">שלום</span>', 0),
     ('<span class="unrelated">Text</span>', 0),
+    ('<div lang="en">Ordinary article text</div>', 0),
+    (
+            '<div lang="en">'
+            '<p>Ordinary article text</p>'
+            '<span lang="he">שלום</span>'
+            '<span class="IPA">ɛ</span>'
+            '</div>',
+            2,
+    ),
+    ('<blockquote lang="grc">λόγος</blockquote>', 1),
+    ('<i lang="la">verbum</i>', 1),
+    ('<b lang="he">שלום</b>', 1),
+    ('<q lang="en">Word</q>', 1),
 ])
 def test_get_linguistic_nodes(html, expected):
     document = parse_html(html.encode('utf-8'))
