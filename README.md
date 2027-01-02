@@ -38,7 +38,7 @@ Evaluation of 100,000 randomly sampled ZIM entries yielded a
 99.88% extraction success rate among eligible entries, with no
 extraction exceptions.
 
-See [Extraction Evaluation](benchmarks/extraction_results.md)
+See [Extraction Evaluation](benchmarks/extraction/extraction_results.md)
 for methodology, results, and limitations.
 
 Structured metadata extraction has been implemented. The
