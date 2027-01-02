@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from src.writer import DatasetWriter
+from src.writer import DatasetWriter, CorpusWriter
 
-def test_init(tmp_path):
+def test_writer_init(tmp_path):
     writer = DatasetWriter(tmp_path, 'entries', 1024)
 
     assert writer.dataset == 'entries'
@@ -217,3 +217,104 @@ def test_existing_shard(tmp_path):
 
     assert path.read_bytes() == original
     assert writer.file is None
+
+def test_corpus_writer_init(tmp_path):
+    writer = CorpusWriter(tmp_path, 1024)
+
+    assert writer.output_dir == tmp_path
+    assert writer.max_shard_bytes == 1024
+    assert writer.writers == {}
+    assert not list(tmp_path.iterdir())
+
+def test_get_writer(tmp_path):
+    writer = CorpusWriter(tmp_path, 1024)
+
+    entries = writer.get_writer('entries')
+    links = writer.get_writer('links')
+
+    assert isinstance(entries, DatasetWriter)
+    assert isinstance(links, DatasetWriter)
+    assert entries is not links
+    assert writer.get_writer('entries') is entries
+    assert writer.get_writer('links') is links
+
+    assert entries.directory == tmp_path / 'entries'
+    assert links.directory == tmp_path / 'links'
+    assert entries.max_shard_bytes == 1024
+    assert links.max_shard_bytes == 1024
+
+    assert set(writer.writers) == {'entries', 'links'}
+    assert not list(tmp_path.iterdir())
+
+def test_corpus_writer_write(tmp_path):
+    writer = CorpusWriter(tmp_path, 1024)
+
+    with writer:
+        writer.write('entries', {'path': 'Mathematics'})
+        writer.write('links', {'target_path': 'Physics'})
+        writer.write('entries', {'path': 'Physics'})
+
+    entries = tmp_path / 'entries' / '000001.jsonl'
+    links = tmp_path / 'links' / '000001.jsonl'
+
+    assert [
+        json.loads(line) for line in entries.read_bytes().splitlines()
+    ] == [
+        {'path': 'Mathematics'},
+        {'path': 'Physics'},
+    ]
+
+    assert [
+        json.loads(line) for line in links.read_bytes().splitlines()
+    ] == [
+        {'target_path': 'Physics'},
+    ]
+
+def test_corpus_writer_close(tmp_path):
+    writer = CorpusWriter(tmp_path, 1024)
+
+    writer.write('entries', {'path': 'Mathematics'})
+    writer.write('links', {'target_path': 'Physics'})
+
+    shards = writer.close()
+
+    assert len(shards) == 2
+
+    assert {shard['dataset'] for shard in shards} == {
+        'entries', 'links',
+    }
+
+    assert all(shard['record_count'] == 1 for shard in shards)
+
+    assert all(
+        dataset_writer.file is None
+        for dataset_writer in writer.writers.values()
+    )
+
+    assert writer.close() == shards
+
+def test_corpus_writer_exception(tmp_path):
+    writer = CorpusWriter(tmp_path, 1024)
+
+    with pytest.raises(RuntimeError):
+        with writer:
+            writer.write('entries', {'path': 'Mathematics'})
+            writer.write('links', {'target_path': 'Physics'})
+            raise RuntimeError('Interrupted execution')
+
+    assert all(
+        dataset_writer.file is None
+        for dataset_writer in writer.writers.values()
+    )
+
+    shards = writer.close()
+
+    assert len(shards) == 2
+    assert all(shard['record_count'] == 1 for shard in shards)
+
+    for shard in shards:
+        path = tmp_path / shard['dataset'] / shard['filename']
+        data = path.read_bytes()
+
+        assert len(data) == shard['size_bytes']
+        assert hashlib.sha256(data).hexdigest() == shard['sha256']

@@ -84,3 +84,36 @@ class DatasetWriter:
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.close()
+
+class CorpusWriter:
+    def __init__(self, output_dir, max_shard_bytes):
+        self.output_dir = Path(output_dir)
+        self.max_shard_bytes = max_shard_bytes
+        self.writers = {}
+
+    def get_writer(self, dataset):
+        if dataset not in self.writers:
+            self.writers[dataset] = DatasetWriter(
+                self.output_dir,
+                dataset,
+                self.max_shard_bytes,
+            )
+
+        return self.writers[dataset]
+
+    def write(self, dataset, record):
+        self.get_writer(dataset).write(record)
+
+    def close(self):
+        shards = []
+
+        for writer in self.writers.values():
+            shards.extend(writer.close())
+
+        return shards
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.close()
