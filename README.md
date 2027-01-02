@@ -60,16 +60,21 @@ following components have been implemented and tested:
 - Linguistic notation and language metadata extraction.
 - Bibliographic citations, references, and external resources.
 
-The current functional and regression test suite contains
-625 passing test cases.
+The corpus generation pipeline has been implemented and tested.
+It integrates archive traversal, redirect detection, article
+classification, structured metadata extraction, and corpus text
+extraction.
 
-Corpus generation, sharded dataset serialization, and downstream
-consolidation remain under development. Archive-scale validation
-and performance benchmarking of the expanded extraction pipeline
-remain pending.
+Supplemental HTML articles are incorporated into the same pipeline.
+Intermediate datasets are serialized into size-bounded JSONL shards,
+with manifest-based provenance, record counts, byte counts, SHA-256
+checksums, and extraction error reporting.
 
 The current functional and regression test suite contains
-185 test cases.
+731 passing test cases.
+
+Archive-scale validation, performance benchmarking, downstream
+consolidation, and corpus partitioning remain pending.
 
 ## Extraction Pipeline
 
@@ -94,38 +99,88 @@ flowchart TD
 
 ## Corpus Generation
 
-The planned pipeline separates archive extraction from downstream
-consolidation, allowing corpus text and structured metadata to be
-collected during a single archive traversal.
+The corpus generation pipeline separates archive extraction from
+downstream consolidation, allowing corpus text and structured metadata
+to be collected during a single archive traversal.
+
+The current implementation uses sequential, batched archive traversal
+and shared HTML parsing. Structured metadata is extracted before
+destructive text preprocessing.
+
+Supplemental HTML articles are processed through the same extraction
+pipeline after archive traversal.
+
+Parallel extraction, downstream consolidation, redirect resolution,
+final classification, and deterministic corpus partitioning remain
+planned extensions.
 
 ```mermaid
 flowchart TD
     A[Wikipedia ZIM archive] --> B[Batched archive reader]
-    B --> C[Extraction workers]
-    C --> D{Entry type}
-    D -->|Native redirect| E[Extract alias]
-    D -->|Non-HTML| F[Extract entry metadata]
-    D -->|HTML| G[Parse HTML]
-    G --> H{HTML redirect?}
-    H -->|Yes| E
-    H -->|No| I[Classify article and index sections]
-    I --> J[Extract structured metadata]
-    J --> K[Extract corpus text where eligible]
-    E --> L[Sharded dataset writers]
-    F --> L
-    K --> L
-    L --> M[Intermediate datasets]
-    M --> N[Consolidation]
-    N --> O[Resolve redirects and relationships]
-    O --> P[Finalize article classifications]
-    P --> Q[Determine corpus eligibility]
-    Q --> R[Deterministic partitioning]
-    R -->|95%| S[Training corpus]
-    R -->|2.5%| T[Validation corpus]
-    R -->|2.5%| U[Test corpus]
-    P --> V[Consolidated metadata]
-    W[Supplemental HTML articles] --> G
+    B --> C{Entry type}
+    C -->|Native redirect| D[Extract alias]
+    C -->|Non-HTML| E[Extract entry metadata]
+    C -->|HTML| F[Parse HTML]
+    F --> G{HTML redirect?}
+    G -->|Yes| D
+    G -->|No| H[Classify article and index sections]
+    H --> I[Extract structured metadata]
+    I --> J[Extract corpus text where eligible]
+    D --> K[Sharded dataset writers]
+    E --> K
+    J --> K
+    W[Supplemental HTML articles] --> F
+    K --> L[Intermediate datasets]
+    K --> M[Generation manifest]
+
+    subgraph Planned consolidation
+        N[Resolve redirects and relationships]
+        N --> O[Finalize article classifications]
+        O --> P[Determine corpus eligibility]
+        P --> Q[Deterministic partitioning]
+        Q -->|95%| R[Training corpus]
+        Q -->|2.5%| S[Validation corpus]
+        Q -->|2.5%| T[Test corpus]
+        O --> U[Consolidated metadata]
+    end
+
+    L -.-> N
 ```
+
+### Intermediate Datasets
+
+Corpus generation produces separate datasets for article content,
+entry metadata, redirects, and structured knowledge extraction.
+
+- `entries`: archive and article properties.
+- `aliases`: native and HTML redirects.
+- `text`: extracted corpus text.
+- `sections`: hierarchical article sections.
+- `links`: contextual hyperlink records.
+- `lists`: structured and hierarchical lists.
+- `disambiguation`: disambiguation candidates.
+- `glossaries`: terms and definitions.
+- `navigation`: navigational relationships.
+- `infoboxes`: structured fields and semantic attributes.
+- `tables`: structured tabular data.
+- `entities`: entity identifiers and geographic coordinates.
+- `expressions`: mathematical expressions.
+- `linguistics`: linguistic notation and language metadata.
+- `citations`: bibliographic citations.
+- `references`: references and citation occurrences.
+- `external_links`: external resource links.
+- `errors`: extraction failures.
+
+Each dataset is serialized into sequentially numbered UTF-8 JSONL
+shards. Shard sizes are configurable, with individual records
+preserved across shard boundaries.
+
+The generation manifest records source archive provenance,
+execution parameters, elapsed time, completion status, dataset
+statistics, and SHA-256 checksums for individual shards.
+
+Redirect resolution, final corpus eligibility, and partitioning
+are deferred to downstream consolidation.
 
 ## Project Structure
 
